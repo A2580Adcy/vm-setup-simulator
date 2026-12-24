@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>虚拟机安装配置仿真模块</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: #eef2f7; color: #222; padding: 24px;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header {
+    background: #1a73e8; color: #fff; padding: 18px 24px;
+    border-radius: 10px 10px 0 0;
+  }
+  header h1 { font-size: 20px; }
+  header p { font-size: 13px; opacity: .9; margin-top: 4px; }
+  .card {
+    background: #fff; padding: 24px; border-radius: 0 0 10px 10px;
+    box-shadow: 0 2px 10px rgba(0,0,0,.08);
+  }
+  .steps { display: flex; justify-content: space-between; margin-bottom: 24px; }
+  .step-dot {
+    flex: 1; text-align: center; font-size: 13px; color: #888;
+    position: relative;
+  }
+  .step-dot .num {
+    display: inline-block; width: 28px; height: 28px; line-height: 28px;
+    border-radius: 50%; background: #dde3ea; color: #555; font-weight: bold;
+    margin-bottom: 6px;
+  }
+  .step-dot.active .num { background: #1a73e8; color: #fff; }
+  .step-dot.done .num { background: #34a853; color: #fff; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  h2 { font-size: 16px; margin-bottom: 14px; color: #1f3b63; }
+  label { display: block; font-size: 14px; margin: 10px 0; cursor: pointer; }
+  input[type=radio] { margin-right: 8px; }
+  .slider-box { margin: 16px 0; }
+  .slider-box input[type=range] { width: 100%; }
+  .val { font-weight: bold; color: #1a73e8; }
+  select {
+    width: 100%; padding: 10px; font-size: 14px; margin-top: 8px;
+    border: 1px solid #ccc; border-radius: 6px;
+  }
+  .btns { margin-top: 24px; text-align: right; }
+  button {
+    padding: 10px 26px; font-size: 14px; border: none; border-radius: 6px;
+    background: #1a73e8; color: #fff; cursor: pointer;
+  }
+  button.ghost { background: #dde3ea; color: #555; margin-right: 10px; }
+  .progress {
+    height: 18px; background: #dde3ea; border-radius: 9px; overflow: hidden;
+    margin: 16px 0;
+  }
+  .progress > div { height: 100%; width: 0; background: #34a853; transition: width .3s; }
+  .log {
+    background: #1e2a3a; color: #9fd3ff; font-size: 12px; padding: 14px;
+    border-radius: 6px; height: 150px; overflow-y: auto; font-family: Consolas, monospace;
+  }
+  .result-table { width: 100%; border-collapse: collapse; margin-top: 14px; font-size: 13px; }
+  .result-table th, .result-table td {
+    border: 1px solid #d5dbe3; padding: 8px 10px; text-align: left;
+  }
+  .result-table th { background: #f3f6fa; }
+  .pass { color: #34a853; font-weight: bold; }
+  .fail { color: #ea4335; font-weight: bold; }
+  .tip { font-size: 12px; color: #777; margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>虚拟机安装配置仿真模块</h1>
+    <p>在浏览器中完成虚拟机创建全流程，系统自动判定每步操作是否正确</p>
+  </header>
+  <div class="card">
+    <div class="steps">
+      <div class="step-dot active" id="dot1"><div class="num">1</div>选择镜像</div>
+      <div class="step-dot" id="dot2"><div class="num">2</div>配置硬件</div>
+      <div class="step-dot" id="dot3"><div class="num">3</div>网络模式</div>
+      <div class="step-dot" id="dot4"><div class="num">4</div>虚拟磁盘</div>
+      <div class="step-dot" id="dot5"><div class="num">5</div>安装验证</div>
+    </div>
+
+    <!-- 步骤1：选择镜像 -->
+    <div class="panel active" id="panel1">
+      <h2>步骤 1：选择操作系统镜像文件</h2>
+      <p style="font-size:14px;color:#555;">题目要求：安装 Windows 11 虚拟机，请选择正确的镜像文件。</p>
+      <label><input type="radio" name="iso" value="win10">Windows 10 x64.iso</label>
+      <label><input type="radio" name="iso" value="win11">Windows 11 x64.iso</label>
+      <label><input type="radio" name="iso" value="ubuntu">ubuntu-22.04.iso</label>
+      <p class="tip">考点：镜像必须与题目要求的操作系统及架构一致。</p>
+    </div>
+
+    <!-- 步骤2：配置硬件 -->
+    <div class="panel" id="panel2">
+      <h2>步骤 2：分配 CPU 与内存</h2>
+      <p style="font-size:14px;color:#555;">宿主机配置：4 核 CPU、8GB 内存。要求虚拟机流畅运行且不影响宿主机。</p>
+      <div class="slider-box">
+        CPU 核心数：<span class="val" id="cpuVal">2</span> 核
+        <input type="range" id="cpu" min="1" max="4" value="2" oninput="cpuVal.textContent=this.value">
+      </div>
+      <div class="slider-box">
+        内存：<span class="val" id="memVal">4096</span> MB
+        <input type="range" id="mem" min="1024" max="8192" step="1024" value="4096" oninput="memVal.textContent=this.value">
+      </div>
+      <p class="tip">考点：不能把宿主机全部资源分给虚拟机；Win11 建议至少 2 核、4GB 内存。</p>
+    </div>
+
+    <!-- 步骤3：网络模式 -->
+    <div class="panel" id="panel3">
+      <h2>步骤 3：选择网络模式</h2>
+      <p style="font-size:14px;color:#555;">题目要求：虚拟机需要与局域网内其他设备直接通信，请选择网络模式。</p>
+      <select id="network">
+        <option value="">请选择</option>
+        <option value="nat">NAT 模式（共享宿主机 IP）</option>
+        <option value="bridge">桥接模式（虚拟机拥有独立局域网 IP）</option>
+        <option value="hostonly">仅主机模式（只能与宿主机通信）</option>
+      </select>
+      <p class="tip">考点：桥接模式下虚拟机相当于局域网内一台独立设备。</p>
+    </div>
+
+    <!-- 步骤4：虚拟磁盘 -->
+    <div class="panel" id="panel4">
+      <h2>步骤 4：创建虚拟磁盘</h2>
+      <p style="font-size:14px;color:#555;">要求：节省宿主机磁盘空间，磁盘容量随实际使用逐步增长。</p>
+      <label><input type="radio" name="disk" value="fixed">固定大小磁盘（立即占用全部空间）</label>
+      <label><input type="radio" name="disk" value="dynamic">动态分配磁盘（按需增长）</label>
+      <p class="tip">考点：动态分配磁盘初始占用小，适合空间有限的宿主机。</p>
+    </div>
+
+    <!-- 步骤5：安装验证 -->
+    <div class="panel" id="panel5">
+      <h2>步骤 5：执行安装并输出结果</h2>
+      <div class="progress"><div id="bar"></div></div>
+      <div class="log" id="logBox"></div>
+    </div>
+
+    <div class="btns" id="btnArea">
+      <button class="ghost" id="prevBtn" onclick="go(-1)" style="display:none;">上一步</button>
+      <button id="nextBtn" onclick="go(1)">下一步</button>
+    </div>
+
+    <div id="finalArea" style="display:none;">
+      <h2 style="margin-top:20px;">测试结果记录</h2>
+      <table class="result-table">
+        <thead><tr><th>测试项</th><th>预期结果</th><th>实际结果</th><th>判定</th></tr></thead>
+        <tbody id="resultBody"></tbody>
+      </table>
+      <p class="tip" style="margin-top:12px;">可对照《测试记录.md》逐条复核，错误项可返回对应步骤重新操作。</p>
+      <div class="btns"><button onclick="location.reload()">重新测试</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+var current = 1;
+var answers = {};
+
+function showStep(n) {
+  for (var i = 1; i <= 5; i++) {
+    document.getElementById('panel' + i).classList.toggle('active', i === n);
+    var dot = document.getElementById('dot' + i);
+    dot.classList.toggle('active', i === n);
+    dot.classList.toggle('done', i < n);
+  }
+  document.getElementById('prevBtn').style.display = n === 1 ? 'none' : 'inline-block';
+  document.getElementById('nextBtn').style.display = n === 5 ? 'none' : 'inline-block';
+}
+
+function validate(n) {
+  if (n === 1) {
+    var v = document.querySelector('input[name=iso]:checked');
+    if (!v) { alert('请选择镜像文件'); return null; }
+    return v.value;
+  }
+  if (n === 2) {
+    return { cpu: parseInt(document.getElementById('cpu').value),
+             mem: parseInt(document.getElementById('mem').value) };
+  }
+  if (n === 3) {
+    var net = document.getElementById('network').value;
+    if (!net) { alert('请选择网络模式'); return null; }
+    return net;
+  }
+  if (n === 4) {
+    var d = document.querySelector('input[name=disk]:checked');
+    if (!d) { alert('请选择磁盘类型'); return null; }
+    return d.value;
+  }
+  return true;
+}
+
+function go(dir) {
+  if (dir === 1) {
+    var val = validate(current);
+    if (val === null) return;
+    answers[current] = val;
+    current++;
+    showStep(current);
+    if (current === 5) runInstall();
+  } else {
+    current--;
+    showStep(current);
+  }
+}
+
+function runInstall() {
+  var logs = ['开始创建虚拟机...', '挂载镜像文件...', '写入引导记录...',
+              '复制系统文件...', '安装驱动与组件...', '安装完成，等待首次启动...'];
+  var logBox = document.getElementById('logBox');
+  var bar = document.getElementById('bar');
+  var i = 0;
+  var timer = setInterval(function () {
+    var p = document.createElement('div');
+    p.textContent = '[' + new Date().toLocaleTimeString() + '] ' + logs[i];
+    logBox.appendChild(p);
+    logBox.scrollTop = logBox.scrollHeight;
+    bar.style.width = ((i + 1) / logs.length * 100) + '%';
+    i++;
+    if (i === logs.length) {
+      clearInterval(timer);
+      setTimeout(showFinal, 600);
+    }
+  }, 500);
+}
+
+function checkResults() {
+  var cases = [
+    ['镜像选择', '选择 Windows 11 x64.iso', answers[1], answers[1] === 'win11'],
+    ['CPU 分配', '2 核（不超过宿主机且满足运行要求）', answers[2].cpu + ' 核',
+     answers[2].cpu >= 2 && answers[2].cpu <= 2],
+    ['内存分配', '4096 MB（不超过宿主机一半以上）', answers[2].mem + ' MB',
+     answers[2].mem === 4096],
+    ['网络模式', '桥接模式', answers[3], answers[3] === 'bridge'],
+    ['磁盘类型', '动态分配', answers[4], answers[4] === 'dynamic'],
+  ];
+  return cases;
+}
+
+function showFinal() {
+  var body = document.getElementById('resultBody');
+  var cases = checkResults();
+  cases.forEach(function (c) {
+    var tr = document.createElement('tr');
+    tr.innerHTML = '<td>' + c[0] + '</td><td>' + c[1] + '</td><td>' +
+      c[2] + '</td><td class="' + (c[3] ? 'pass' : 'fail') + '">' +
+      (c[3] ? '通过' : '不通过') + '</td>';
+    body.appendChild(tr);
+  });
+  document.getElementById('btnArea').style.display = 'none';
+  document.getElementById('finalArea').style.display = 'block';
+}
+
+showStep(1);
+</script>
+</body>
+</html>
